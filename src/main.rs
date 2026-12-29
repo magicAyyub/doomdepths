@@ -77,6 +77,10 @@ impl Player {
         self.remaining_attack = self.attack_per_turn
     }
 
+    fn is_dead(&self) -> bool {
+        self.health == 0
+    }
+
     fn hurt(&mut self, attack_power: u16) {
         self.health = self.health.saturating_sub(attack_power)
     }
@@ -98,17 +102,31 @@ fn main() {
     // Générate the player
     let mut player: Player = Player::new();
  
-    // attack the first monster
-    while player.remaining_attack > 0  && !monsters[0].is_dead() {
-        player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
-    }
+    // Game loop for one monster
+    while !player.is_dead() && !monsters[0].is_dead() {
+        
+        // attack the monster n time by turn
+        while player.remaining_attack > 0  && !monsters[0].is_dead() {
+            player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
+            println!("hit !")
+        }
+        println!("Monster stat : {}/{}", monsters[0].stat.health, monsters[0].stat.max_health);
+        println!("Player stat : {}/{}", player.health, player.max_health);
+        
+        // monster riposte
+        if !monsters[0].is_dead() {
+            player.hurt(monsters[0].generate_damage(&mut rng));
+        } else {
+            println!("Victoire !")
+        }
 
-    if !monsters[0].is_dead() {
-        player.hurt(monsters[0].generate_damage(&mut rng));
-    }
-
-    println!("{} / {}", monsters[0].stat.health, monsters[0].stat.max_health);
-    println!("{} / {}", player.health, player.max_health)
+        if player.is_dead() {
+            println!("Game over !")
+        } else {
+            // restart after one turn
+            player.restart_remaining_attack()
+        }
+    }   
 
 }
 
