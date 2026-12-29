@@ -107,26 +107,28 @@ fn main() {
         
         // attack the monster n time by turn
         while player.remaining_attack > 0  && !monsters[0].is_dead() {
+            println!("player hit !");
             player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
-            println!("hit !")
         }
         println!("Monster stat : {}/{}", monsters[0].stat.health, monsters[0].stat.max_health);
-        println!("Player stat : {}/{}", player.health, player.max_health);
         
         // monster riposte
         if !monsters[0].is_dead() {
+            println!("The monster reposte !");
             player.hurt(monsters[0].generate_damage(&mut rng));
-        } else {
-            println!("Victoire !")
-        }
+        } 
+        println!("Player stat : {}/{}", player.health, player.max_health);
 
-        if player.is_dead() {
-            println!("Game over !")
-        } else {
-            // restart after one turn
-            player.restart_remaining_attack()
-        }
+        // restart after one turn
+        player.restart_remaining_attack()       
     }   
+
+    // announce the winning after the game loop 
+    if player.is_dead() {
+        println!("Game over !")
+    } else {
+        println!("Victoire !")
+    }
 
 }
 
