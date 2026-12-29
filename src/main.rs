@@ -175,10 +175,10 @@ mod tests {
         player.attack(&mut monster, 5);
         player.attack(&mut monster, 5);
 
-        assert!(
-            !player.attack(&mut monster, 5) && // plus d'attaque disponible pour ce 4ème tour
-            monster.stat.health == 14 // la vie du montre reste inchangé
-        )
+        // plus d'attaque disponible pour la 4ème attaque
+        assert!(!player.attack(&mut monster, 5));        
+        // la vie du montre reste inchangé
+        assert!(monster.stat.health == 14)
     }
 
     #[test]
@@ -189,11 +189,11 @@ mod tests {
         player.attack(&mut monster, 5);
         player.attack(&mut monster, 5);
         player.attack(&mut monster, 5);
-
+        // attaque restant à 0 après les 3 attaques
         assert_eq!(player.remaining_attack, 0);
-
+        // réinitialisation
         player.restart_remaining_attack();
-
+        // on retrouve 3 attaques 
         assert_eq!(player.remaining_attack, 3);
     }
 
@@ -201,11 +201,11 @@ mod tests {
     fn attaque_sur_un_montre_mort() {
         let mut player: Player = Player::new();
         let mut monster = create_monster();
-
-        monster.hurt(50); // tuer le monstre
-        assert!(
-            !player.attack(&mut monster, 5) && // Ne peux plus attaquer donc false
-            player.remaining_attack == 3 // il reste toujours 3 attaque
-        )
+        // tuer le monstre
+        monster.hurt(50);    
+        // Ne peux plus l'attaquer donc false
+        assert!(!player.attack(&mut monster, 5));   
+        // il reste toujours 3 attaque
+        assert!(player.remaining_attack == 3 )
     }
 }
