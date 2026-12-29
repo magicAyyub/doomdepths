@@ -104,50 +104,54 @@ impl Player {
 fn main() {
     const MAX_MONSTERS: u16 = 5;
     const PLAYER_ATTACK_POWER: u16 = 10;   
-    const MONSTER_LEVEL: u16 = 1;
-
-    // Générate random monster
-    let mut rng    = rand::rng(); 
-    let mut monsters = generate_monsters(&mut rng, MAX_MONSTERS, MONSTER_LEVEL);
 
     // Générate the player
+    let mut rng    = rand::rng(); 
     let mut player: Player = Player::new();
+    let mut game_level: u16 = 1;
  
-    // Game loop 
-    while !player.is_dead() && !monsters.iter().all(|monster| monster.is_dead()) {
-        
-        // attack the monsters
-        for (i, monster) in monsters.iter_mut().enumerate() {
-            // attack the monster n time by turn
-            while player.remaining_attack > 0  && !monster.is_dead() {
-                println!("player hit monster #{}", i+1);
-                player.attack(monster, PLAYER_ATTACK_POWER);
+    // Game loop
+    while !player.is_dead() {
+        // Générate random monster
+        let mut monsters = generate_monsters(&mut rng, MAX_MONSTERS, game_level);
+
+        // level game loop 
+        while !player.is_dead() && !monsters.iter().all(|monster| monster.is_dead()) {
+            
+            // attack the monsters
+            for (i, monster) in monsters.iter_mut().enumerate() {
+                // attack the monster n time by turn
+                while player.remaining_attack > 0  && !monster.is_dead() {
+                    println!("player hit monster #{}", i+1);
+                    player.attack(monster, PLAYER_ATTACK_POWER);
+                }
+                println!("Monster #{} (Level. {}) stat : {}/{}", i+1, monster.stat.level, monster.stat.health, monster.stat.max_health);
             }
-            println!("Monster #{} (niv. {}) stat : {}/{}", i+1, monster.stat.level, monster.stat.health, monster.stat.max_health);
-        }
+            
+            // monsters riposte
+            for (i, monster) in monsters.iter().enumerate() {
+                if !monster.is_dead() {
+                    println!("> The monster {} riposte", i+1);
+                    player.hurt(monster.generate_damage(&mut rng));
+                } 
+            }
+
+            // restart after one turn
+            println!("Player stat : {}/{}", player.health, player.max_health); 
+            player.restart_remaining_attack();
         
-        // monsters riposte
-        for (i, monster) in monsters.iter().enumerate() {
-            if !monster.is_dead() {
-                println!("> The monster {} riposte", i+1);
-                player.hurt(monster.generate_damage(&mut rng));
-            } 
         }
 
-        // restart after one turn
-        println!("Player stat : {}/{}", player.health, player.max_health); 
-        player.restart_remaining_attack();
-     
-    }   
+        // Announce player current level
+        if !player.is_dead() {
+            game_level += 1;
+            println!("+ Level {} Unlocked!", game_level)
+        }
 
-    // announce the winning after the game loop 
-    if player.is_dead() {
-        println!("Game over !")
-    } else {
-        println!("Victoire !")
     }
-
+    println!("Game over ! You have reached level {}", game_level)
 }
+
 
 #[cfg(test)]
 mod tests {
