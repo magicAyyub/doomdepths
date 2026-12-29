@@ -102,20 +102,23 @@ fn main() {
     // Générate the player
     let mut player: Player = Player::new();
  
-    // Game loop for one monster
-    while !player.is_dead() && !monsters[0].is_dead() {
+    // Game loop 
+    while !player.is_dead() && !monsters.iter().all(|monster| monster.is_dead()) {
         
-        // attack the monster n time by turn
-        while player.remaining_attack > 0  && !monsters[0].is_dead() {
-            println!("player hit !");
-            player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
+        // attack the monsters
+        for (i, monster) in monsters.iter_mut().enumerate() {
+            // attack the monster n time by turn
+            while player.remaining_attack > 0  && !monster.is_dead() {
+                println!("player hit monster #{}", i+1);
+                player.attack(monster, PLAYER_ATTACK_POWER);
+            }
+            println!("Monster #{} stat : {}/{}", i+1, monster.stat.health, monster.stat.max_health);
         }
-        println!("Monster stat : {}/{}", monsters[0].stat.health, monsters[0].stat.max_health);
         
         // monsters riposte
         for (i, monster) in monsters.iter().enumerate() {
             if !monster.is_dead() {
-                println!("The monster {} riposte !", i+1);
+                println!("> The monster {} riposte", i+1);
                 player.hurt(monster.generate_damage(&mut rng));
             } 
         }
