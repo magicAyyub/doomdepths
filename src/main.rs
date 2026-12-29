@@ -10,14 +10,17 @@ struct MonsterStat{
 }
 impl MonsterStat {
     fn generate_stat(rng: &mut ThreadRng, level: u16) -> Self {
-        let level_bonus: u16 = (level - 1) * 5;
-        let generated_life: u16 = rng.random_range(10..30) + level_bonus;
+        let bonus_base: u16 = level - 1;
+        // +5 points de vie à chaque manche (nouvelle génération de monstre)
+        let generated_life: u16 = rng.random_range(10..30) + (bonus_base * 5);
         MonsterStat {
             max_health: generated_life,
             health: generated_life,
-            attack_min: rng.random_range(1..5),
-            attack_max: rng.random_range(5..10),
-            defense: rng.random_range(1..4)
+            // +1 sur l'attaque min et max du monstre à chaque manches
+            attack_min: rng.random_range(1..5) + bonus_base,
+            attack_max: rng.random_range(5..10) + bonus_base,
+            // +1 défense toutes les 3 manches
+            defense: rng.random_range(1..4) + (bonus_base / 3) 
         }     
     }
 }
