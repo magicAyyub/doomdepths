@@ -46,6 +46,7 @@ struct Player {
     max_health : u16,
     health: u16,
     attack_per_turn: u16,
+    remaining_attack: u16
 }
 
 impl Player {
@@ -53,15 +54,23 @@ impl Player {
         Player { 
             max_health: 100, 
             health: 100, 
-            attack_per_turn: 3 
+            attack_per_turn: 3,
+            remaining_attack: 3 
         }
     }
 
-    fn attack(&self, monster: &mut Monster, power: u16) {
-        for _ in 0..self.attack_per_turn{
-            if monster.is_dead() { break;}
-            monster.hurt(power);
-        }
+    fn attack(&mut self, monster: &mut Monster, power: u16) -> bool {
+        if self.remaining_attack == 0 {return false; }
+        if monster.is_dead() { return false; }
+
+        // hurt the monster 
+        monster.hurt(power);
+        self.remaining_attack -= 1;
+        return true     
+    }
+
+    fn restart_remaining_attack(&mut self) {
+        self.remaining_attack = self.attack_per_turn
     }
 }
 
@@ -79,11 +88,14 @@ fn main() {
     }
 
     // Générate the player
-    let player: Player = Player::new();
+    let mut player: Player = Player::new();
     println!("{} / {}", player.health, player.max_health);
  
     // attack the first monster
-    player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
+    while player.remaining_attack > 0  && !monsters[0].is_dead() {
+        player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
+    }
+
     println!("{} / {}", monsters[0].stat.health, monsters[0].stat.max_health);
 
 }
@@ -145,11 +157,55 @@ mod tests {
     }
 
     #[test]
-    fn le_joueur_frappe_autant_de_fois_que_ses_attaques_par_tour() {
-        let player: Player = Player::new();
+    fn une_attaque_blesse_et_consomme_une_attaque() {
+        let mut player: Player = Player::new();
         let mut monster = create_monster();
         // attack
        player.attack(&mut monster, 5);
-       assert_eq!(monster.stat.health, 14)
+       assert_eq!(monster.stat.health, 18);
+       assert_eq!(player.remaining_attack, 2)
+    }
+
+    #[test]
+    fn sans_attaque_restante_le_monstre_ne_perd_rien() {
+        let mut player: Player = Player::new();
+        let mut monster = create_monster();
+
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+
+        assert!(
+            !player.attack(&mut monster, 5) && // plus d'attaque disponible pour ce 4ème tour
+            monster.stat.health == 14 // la vie du montre reste inchangé
+        )
+    }
+
+    #[test]
+    fn remise_a_zero_du_tour_redemarre_attaque_restante() {
+        let mut player: Player = Player::new();
+        let mut monster = create_monster();
+
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+
+        assert_eq!(player.remaining_attack, 0);
+
+        player.restart_remaining_attack();
+
+        assert_eq!(player.remaining_attack, 3);
+    }
+
+    #[test]
+    fn attaque_sur_un_montre_mort() {
+        let mut player: Player = Player::new();
+        let mut monster = create_monster();
+
+        monster.hurt(50); // tuer le monstre
+        assert!(
+            !player.attack(&mut monster, 5) && // Ne peux plus attaquer donc false
+            player.remaining_attack == 3 // il reste toujours 3 attaque
+        )
     }
 }
