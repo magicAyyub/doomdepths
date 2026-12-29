@@ -2,6 +2,7 @@ use rand::{RngExt, rngs::ThreadRng};
 
 #[derive(Debug)]
 struct MonsterStat{
+    level: u16,
     max_health: u16,
     health: u16,
     attack_min: u16,
@@ -14,6 +15,7 @@ impl MonsterStat {
         // +5 points de vie à chaque manche (nouvelle génération de monstre)
         let generated_life: u16 = rng.random_range(10..30) + (bonus_base * 5);
         MonsterStat {
+            level: level,
             max_health: generated_life,
             health: generated_life,
             // +1 sur l'attaque min et max du monstre à chaque manches
@@ -28,13 +30,12 @@ impl MonsterStat {
 #[derive(Debug)]
 struct Monster {
     // monster_type: Enum, // TODO: peu être utile 
-    level: u16,
     stat: MonsterStat
 }
 
 impl Monster {
     fn new(rng: &mut ThreadRng, level: u16) -> Self{
-        Monster {level: level, stat: MonsterStat::generate_stat(rng, level)}
+        Monster {stat: MonsterStat::generate_stat(rng, level)}
     }
 
     fn hurt(&mut self, attack_power: u16) {
@@ -122,7 +123,7 @@ fn main() {
                 println!("player hit monster #{}", i+1);
                 player.attack(monster, PLAYER_ATTACK_POWER);
             }
-            println!("Monster #{} (niv. {}) stat : {}/{}", i+1, monster.level, monster.stat.health, monster.stat.max_health);
+            println!("Monster #{} (niv. {}) stat : {}/{}", i+1, monster.stat.level, monster.stat.health, monster.stat.max_health);
         }
         
         // monsters riposte
@@ -152,10 +153,10 @@ fn main() {
 mod tests {
     use super::*;
 
-    fn create_monster(level: u16) -> Monster {
+    fn create_monster() -> Monster {
         Monster {
-            level : level,
             stat: MonsterStat { 
+                level: 1,
                 max_health: 20, 
                 health: 20, 
                 attack_min: 2, 
@@ -167,7 +168,7 @@ mod tests {
 
     #[test]
     fn une_attaque_faible_inflige_au_moins_un_degat() {
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // hurt the monster
         monster.hurt(2);
         assert_eq!(monster.stat.health, 19)
@@ -175,7 +176,7 @@ mod tests {
 
     #[test]
     fn une_defense_reduit_le_degat_inflige() {
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // hurt the monster
         monster.hurt(10);
         assert_eq!(monster.stat.health, 13)
@@ -183,7 +184,7 @@ mod tests {
 
     #[test]
     fn une_attaque_extreme_laisse_0_pv() {
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // hurt the monster
         monster.hurt(50);
         assert_eq!(monster.stat.health, 0)
@@ -191,7 +192,7 @@ mod tests {
 
     #[test]
     fn le_monstre_est_mort() {
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // hurt the monster
         monster.hurt(50);
         assert!(monster.is_dead())
@@ -199,7 +200,7 @@ mod tests {
 
     #[test]
     fn le_monstre_est_vivant() {
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // hurt the monster
         monster.hurt(10);
         assert!(!monster.is_dead())
@@ -208,7 +209,7 @@ mod tests {
     #[test]
     fn une_attaque_blesse_et_consomme_une_attaque() {
         let mut player: Player = Player::new();
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // attack
        player.attack(&mut monster, 5);
        assert_eq!(monster.stat.health, 18);
@@ -218,7 +219,7 @@ mod tests {
     #[test]
     fn sans_attaque_restante_le_monstre_ne_perd_rien() {
         let mut player: Player = Player::new();
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
 
         player.attack(&mut monster, 5);
         player.attack(&mut monster, 5);
@@ -233,7 +234,7 @@ mod tests {
     #[test]
     fn remise_a_zero_du_tour_redemarre_attaque_restante() {
         let mut player: Player = Player::new();
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
 
         player.attack(&mut monster, 5);
         player.attack(&mut monster, 5);
@@ -249,7 +250,7 @@ mod tests {
     #[test]
     fn attaque_sur_un_montre_mort() {
         let mut player: Player = Player::new();
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         // tuer le monstre
         monster.hurt(50);    
         // Ne peux plus l'attaquer donc false
@@ -261,7 +262,7 @@ mod tests {
     #[test]
     fn riposte_du_monstre_en_vie() {
         let mut player: Player = Player::new();
-        let mut monster = create_monster(1);
+        let mut monster = create_monster();
         let mut rng    = rand::rng();
         
         // 1 tour 
@@ -281,5 +282,18 @@ mod tests {
         let mut player: Player = Player::new();
         player.hurt(150);
         assert!(player.health == 0 )
+    }
+
+    #[test]
+    fn les_stats_de_monstres_de_niveau_4_respecte_nos_regles() {
+        let mut rng    = rand::rng();
+        for _ in 1..1000 {
+            // Générer un monstre de niveau 4
+            let stat = MonsterStat::generate_stat(&mut rng, 4);
+            assert!((25..=44).contains(&stat.health));
+            assert!((4..=7).contains(&stat.attack_min));
+            assert!((8..=12).contains(&stat.attack_max));
+            assert!((2..=4).contains(&stat.defense));
+        }
     }
 }
