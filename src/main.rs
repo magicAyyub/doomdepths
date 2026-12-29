@@ -46,6 +46,14 @@ impl Monster {
     }
 }
 
+fn generate_monsters(rng:&mut ThreadRng, max: u16) -> Vec<Monster> {
+    let mut monsters: Vec<Monster> = Vec::new();
+    for _i in 1..=rng.random_range(1..=max) {
+        monsters.push(Monster::new(rng));
+    }
+    monsters
+}
+
 struct Player {
     max_health : u16,
     health: u16,
@@ -92,12 +100,8 @@ fn main() {
     const PLAYER_ATTACK_POWER: u16 = 10;   
 
     // Générate random monster
-    let mut monsters: Vec<Monster> = Vec::new();
     let mut rng    = rand::rng(); 
-    let total_to_generate: u16 = rng.random_range(1..=MAX_MONSTERS);
-    for _i in 1..=total_to_generate {
-        monsters.push(Monster::new(&mut rng));
-    }
+    let mut monsters = generate_monsters(&mut rng, MAX_MONSTERS);
 
     // Générate the player
     let mut player: Player = Player::new();
