@@ -40,6 +40,10 @@ impl Monster {
     fn is_dead(&self) -> bool {
         self.stat.health == 0
     }
+
+    fn generate_damage(&self, rng: &mut ThreadRng) -> u16 {
+        rng.random_range(self.stat.attack_min..=self.stat.attack_max)
+    }
 }
 
 struct Player {
@@ -72,6 +76,10 @@ impl Player {
     fn restart_remaining_attack(&mut self) {
         self.remaining_attack = self.attack_per_turn
     }
+
+    fn hurt(&mut self, attack_power: u16) {
+        self.health = self.health.saturating_sub(attack_power)
+    }
 }
 
 
@@ -89,14 +97,18 @@ fn main() {
 
     // Générate the player
     let mut player: Player = Player::new();
-    println!("{} / {}", player.health, player.max_health);
  
     // attack the first monster
     while player.remaining_attack > 0  && !monsters[0].is_dead() {
         player.attack(&mut monsters[0], PLAYER_ATTACK_POWER);
     }
 
+    if !monsters[0].is_dead() {
+        player.hurt(monsters[0].generate_damage(&mut rng));
+    }
+
     println!("{} / {}", monsters[0].stat.health, monsters[0].stat.max_health);
+    println!("{} / {}", player.health, player.max_health)
 
 }
 
@@ -207,5 +219,30 @@ mod tests {
         assert!(!player.attack(&mut monster, 5));   
         // il reste toujours 3 attaque
         assert!(player.remaining_attack == 3 )
+    }
+
+    #[test]
+    fn riposte_du_monstre_en_vie() {
+        let mut player: Player = Player::new();
+        let mut monster = create_monster();
+        let mut rng    = rand::rng();
+        
+        // 1 tour 
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+        player.attack(&mut monster, 5);
+
+        player.hurt(monster.generate_damage(&mut rng));
+        // minimum 2 dégat, donc doit avoir au moins 98/100
+        assert!(player.health <= 98);   
+        // maximum 8 dégat, donc le pire surtout pour un seul tour c'est 92
+        assert!(player.health >= 92) 
+    }
+
+        #[test]
+    fn riposte_du_monstre_qui_acheve_le_joueur() {
+        let mut player: Player = Player::new();
+        player.hurt(150);
+        assert!(player.health == 0 )
     }
 }
