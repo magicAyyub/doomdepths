@@ -112,15 +112,18 @@ fn main() {
         }
         println!("Monster stat : {}/{}", monsters[0].stat.health, monsters[0].stat.max_health);
         
-        // monster riposte
-        if !monsters[0].is_dead() {
-            println!("The monster reposte !");
-            player.hurt(monsters[0].generate_damage(&mut rng));
-        } 
-        println!("Player stat : {}/{}", player.health, player.max_health);
+        // monsters riposte
+        for (i, monster) in monsters.iter().enumerate() {
+            if !monster.is_dead() {
+                println!("The monster {} riposte !", i+1);
+                player.hurt(monster.generate_damage(&mut rng));
+            } 
+        }
 
         // restart after one turn
-        player.restart_remaining_attack()       
+        println!("Player stat : {}/{}", player.health, player.max_health); 
+        player.restart_remaining_attack();
+     
     }   
 
     // announce the winning after the game loop 
